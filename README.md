@@ -47,7 +47,7 @@ Claude Code can automatically register itself as an OAuth client with Auth0, ena
 
 ### 5. Connect SPA for User Consent
 
-Before the MCP server can access a user's Google Calendar, the user must explicitly consent to linking their Google account. The **Connect SPA** is a simple web application that handles this one-time consent flow:
+Before the MCP server can access a user's Google Calendar, the user must explicitly consent to linking their Google account. The **Connect SPA** (Single Page Application, hosted on Cloudflare Pages) is a simple web application that handles this one-time consent flow:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
