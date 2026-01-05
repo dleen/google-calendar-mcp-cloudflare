@@ -1,0 +1,12 @@
+{
+  "enabled_locales": ["en"],
+  "flags": {
+    "enable_dynamic_client_registration": true,
+    "revoke_refresh_token_grant": false,
+    "disable_clickjack_protection_headers": false
+  },
+  "oidc_logout": {
+    "rp_logout_end_session_endpoint_discovery": true
+  },
+  "resource_parameter_profile": "compatibility"
+}

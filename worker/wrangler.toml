@@ -1,0 +1,13 @@
+name = "google-calendar-mcp"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+[vars]
+AUTH0_DOMAIN = "%%AUTH0_DOMAIN%%"
+GOOGLE_CONNECTION = "GoogleCal"
+
+# Secrets (set via `wrangler secret put` or via ./worker/deploy):
+# - MCP_TOKEN_VAULT_CLIENT_ID
+# - MCP_TOKEN_VAULT_CLIENT_SECRET
+# - MCP_CIBA_CLIENT_ID
+# - MCP_CIBA_CLIENT_SECRET

@@ -1,0 +1,26 @@
+{
+  "name": "GoogleCal",
+  "strategy": "oauth2",
+  "is_domain_connection": false,
+  "options": {
+    "client_id": "##GOOGLE_CLIENT_ID##",
+    "client_secret": "##GOOGLE_CLIENT_SECRET##",
+    "authorizationURL": "https://accounts.google.com/o/oauth2/v2/auth?access_type=offline&prompt=consent",
+    "tokenURL": "https://oauth2.googleapis.com/token",
+    "scope": "openid profile email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly",
+    "offline_access": true,
+    "scripts": {
+      "fetchUserProfile": "function fetchUserProfile(accessToken, context, callback) {\n  const request = require('request');\n\n  request.get(\n    {\n      url: 'https://www.googleapis.com/oauth2/v3/userinfo',\n      headers: {\n        'Authorization': 'Bearer ' + accessToken\n      }\n    },\n    (err, resp, body) => {\n      if (err) {\n        return callback(err);\n      }\n      if (resp.statusCode !== 200) {\n        return callback(new Error('Google API Error: ' + body));\n      }\n\n      let bodyParsed;\n      try {\n        bodyParsed = JSON.parse(body);\n      } catch (jsonError) {\n        return callback(new Error('Invalid JSON from Google: ' + body));\n      }\n\n      const profile = {\n        user_id: bodyParsed.sub,\n        email: bodyParsed.email,\n        email_verified: bodyParsed.email_verified,\n        name: bodyParsed.name,\n        given_name: bodyParsed.given_name,\n        family_name: bodyParsed.family_name,\n        picture: bodyParsed.picture\n      };\n\n      callback(null, profile);\n    }\n  );\n}"
+    }
+  },
+  "authentication": {
+    "active": false
+  },
+  "connected_accounts": {
+    "active": true
+  },
+  "enabled_clients": [
+    "Google Calendar MCP Token Vault",
+    "Google Calendar Connect SPA"
+  ]
+}

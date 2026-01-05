@@ -1,0 +1,23 @@
+{
+  "name": "Google Calendar MCP Token Vault",
+  "app_type": "resource_server",
+  "resource_server_identifier": "##MCP_API_AUDIENCE##",
+  "is_first_party": true,
+  "oidc_conformant": true,
+  "token_endpoint_auth_method": "client_secret_post",
+  "grant_types": [
+    "urn:auth0:params:oauth:grant-type:token-exchange:federated-connection-access-token"
+  ],
+  "refresh_token": {
+    "expiration_type": "non-expiring",
+    "infinite_token_lifetime": true,
+    "infinite_idle_token_lifetime": true,
+    "token_lifetime": 31557600,
+    "idle_token_lifetime": 2592000,
+    "rotation_type": "non-rotating"
+  },
+  "jwt_configuration": {
+    "alg": "RS256",
+    "lifetime_in_seconds": 36000
+  }
+}

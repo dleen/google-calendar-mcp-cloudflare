@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Deploy SPA to Cloudflare Pages with environment variable substitution
+# Usage: ./connect-spa/deploy
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+BUILD_DIR="$SCRIPT_DIR/.build"
+
+# Load environment from .env if present
+load_env() {
+    local env_file="$ROOT_DIR/.env"
+    if [[ -f "$env_file" ]]; then
+        echo "Loading environment from .env..." >&2
+        set -a
+        source "$env_file"
+        set +a
+    fi
+}
+
+# Check required environment variables
+check_env() {
+    local missing=()
+
+    [[ -z "${AUTH0_DOMAIN:-}" ]] && missing+=("AUTH0_DOMAIN")
+    [[ -z "${AUTH0_SPA_CLIENT_ID:-}" ]] && missing+=("AUTH0_SPA_CLIENT_ID")
+    [[ -z "${MCP_API_AUDIENCE:-}" ]] && missing+=("MCP_API_AUDIENCE")
+    [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]] && missing+=("CLOUDFLARE_API_TOKEN")
+    [[ -z "${CLOUDFLARE_PAGES_PROJECT:-}" ]] && missing+=("CLOUDFLARE_PAGES_PROJECT")
+
+    if [[ ${#missing[@]} -gt 0 ]]; then
+        echo "Error: Missing required environment variables:" >&2
+        printf '  %s\n' "${missing[@]}" >&2
+        exit 1
+    fi
+}
+
+# Build SPA with variable substitution
+build() {
+    echo "Building SPA..."
+
+    # Clean and create build directory
+    rm -rf "$BUILD_DIR"
+    mkdir -p "$BUILD_DIR"
+
+    # Copy and substitute variables in index.html
+    sed -e "s|%%AUTH0_DOMAIN%%|${AUTH0_DOMAIN}|g" \
+        -e "s|%%AUTH0_SPA_CLIENT_ID%%|${AUTH0_SPA_CLIENT_ID}|g" \
+        -e "s|%%MCP_API_AUDIENCE%%|${MCP_API_AUDIENCE}|g" \
+        "$SCRIPT_DIR/index.html" > "$BUILD_DIR/index.html"
+
+    echo "Build complete: $BUILD_DIR"
+}
+
+# Deploy to Cloudflare Pages
+deploy() {
+    echo "Deploying to Cloudflare Pages project: $CLOUDFLARE_PAGES_PROJECT"
+
+    cd "$ROOT_DIR/worker"
+    npx wrangler pages deploy "$BUILD_DIR" \
+        --project-name="$CLOUDFLARE_PAGES_PROJECT" \
+        --commit-dirty=true
+}
+
+# Main
+main() {
+    load_env
+    check_env
+    build
+    deploy
+
+    # Cleanup
+    rm -rf "$BUILD_DIR"
+
+    echo "Done!"
+}
+
+main "$@"

@@ -1,0 +1,5 @@
+{
+  "client_id": "Google Calendar Connect SPA",
+  "audience": "##MCP_API_AUDIENCE##",
+  "scope": []
+}

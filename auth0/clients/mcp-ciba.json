@@ -1,0 +1,10 @@
+{
+  "name": "Google Calendar MCP CIBA",
+  "app_type": "non_interactive",
+  "is_first_party": true,
+  "oidc_conformant": true,
+  "token_endpoint_auth_method": "client_secret_post",
+  "grant_types": [
+    "client_credentials"
+  ]
+}

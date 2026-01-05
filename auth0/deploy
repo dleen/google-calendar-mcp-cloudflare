@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Auth0 Deploy CLI wrapper
+# Usage: ./auth0/deploy [import|export] [additional args...]
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Load environment from .env if present
+load_env() {
+    local env_file="$SCRIPT_DIR/../.env"
+    if [[ -f "$env_file" ]]; then
+        echo "Loading environment from .env..." >&2
+        set -a
+        source "$env_file"
+        set +a
+    fi
+
+    # Map DEPLOY-prefixed vars to what a0deploy expects
+    export AUTH0_CLIENT_ID="${AUTH0_DEPLOY_CLIENT_ID:-${AUTH0_CLIENT_ID:-}}"
+    export AUTH0_CLIENT_SECRET="${AUTH0_DEPLOY_CLIENT_SECRET:-${AUTH0_CLIENT_SECRET:-}}"
+}
+
+# Main
+main() {
+    local command="${1:-}"
+    shift || true
+
+    case "$command" in
+        import)
+            load_env
+            echo "Running: a0deploy import --input_file $SCRIPT_DIR $*"
+            a0deploy import --input_file "$SCRIPT_DIR" "$@"
+            ;;
+        export)
+            load_env
+            echo "Running: a0deploy export $*"
+            a0deploy export "$@"
+            ;;
+        *)
+            echo "Auth0 Deploy CLI wrapper"
+            echo ""
+            echo "Usage: ./auth0/deploy <command> [args...]"
+            echo ""
+            echo "Commands:"
+            echo "  import    Import config to Auth0 tenant"
+            echo "  export    Export config from Auth0 tenant"
+            echo ""
+            echo "Environment variables required:"
+            echo "  AUTH0_DOMAIN"
+            echo "  AUTH0_DEPLOY_CLIENT_ID     - Deploy CLI M2M app client ID"
+            echo "  AUTH0_DEPLOY_CLIENT_SECRET - Deploy CLI M2M app client secret"
+            echo "  GOOGLE_CLIENT_SECRET       - Google OAuth client secret"
+            echo ""
+            echo "Examples:"
+            echo "  ./auth0/deploy import"
+            echo "  ./auth0/deploy export --output_folder ./auth0-backup --format directory"
+            ;;
+    esac
+}
+
+main "$@"

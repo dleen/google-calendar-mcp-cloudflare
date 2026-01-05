@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connect Google Calendar</title>
+  <script src="https://cdn.auth0.com/js/auth0-spa-js/2.11.0/auth0-spa-js.production.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #f48024 0%, #f97316 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      padding: 40px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+    }
+    .logo {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      color: #1a1a2e;
+      font-size: 24px;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 32px;
+      line-height: 1.5;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      padding: 14px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 12px;
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: #f48024;
+      color: white;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #e5731d;
+      transform: translateY(-1px);
+    }
+    .btn-google {
+      background: #4285f4;
+      color: white;
+    }
+    .btn-google:hover:not(:disabled) {
+      background: #3367d6;
+      transform: translateY(-1px);
+    }
+    .btn-logout {
+      background: transparent;
+      color: #666;
+      font-size: 14px;
+      padding: 10px;
+    }
+    .btn-logout:hover {
+      color: #333;
+    }
+    .google-icon {
+      width: 20px;
+      height: 20px;
+    }
+    .status {
+      margin-top: 24px;
+      padding: 16px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .status.info {
+      background: #e3f2fd;
+      color: #1565c0;
+    }
+    .status.success {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+    .status.error {
+      background: #ffebee;
+      color: #c62828;
+    }
+    .user-info {
+      margin-bottom: 24px;
+      padding: 16px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      text-align: left;
+    }
+    .user-info p {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+    .user-info .email {
+      font-weight: 600;
+      color: #1a1a2e;
+      font-size: 16px;
+    }
+    .hidden {
+      display: none !important;
+    }
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      border-top-color: transparent;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .scopes {
+      text-align: left;
+      margin: 16px 0;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .scopes p {
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #333;
+    }
+    .scopes ul {
+      margin-left: 20px;
+      color: #666;
+    }
+    .scopes li {
+      margin: 4px 0;
+    }
+    .scope-toggles {
+      text-align: left;
+      margin: 16px 0;
+      padding: 16px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+    .scope-toggles h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 12px;
+    }
+    .scope-toggle {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid #e0e0e0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .scope-toggle:last-child {
+      margin-bottom: 0;
+    }
+    .scope-toggle:hover {
+      border-color: #f48024;
+    }
+    .scope-toggle.selected {
+      border-color: #f48024;
+      background: #fff8f3;
+    }
+    .scope-toggle input[type="checkbox"] {
+      display: none;
+    }
+    .toggle-checkbox {
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      border: 2px solid #ccc;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      margin-top: 2px;
+    }
+    .scope-toggle.selected .toggle-checkbox {
+      background: #f48024;
+      border-color: #f48024;
+    }
+    .toggle-checkbox svg {
+      width: 12px;
+      height: 12px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .scope-toggle.selected .toggle-checkbox svg {
+      opacity: 1;
+    }
+    .toggle-content {
+      flex: 1;
+    }
+    .toggle-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: #333;
+      margin-bottom: 4px;
+    }
+    .toggle-description {
+      font-size: 12px;
+      color: #666;
+      line-height: 1.4;
+    }
+    .scope-warning {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #fff3e0;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #e65100;
+      display: none;
+    }
+    .scope-warning.visible {
+      display: block;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      background: #fff3e0;
+      color: #e65100;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Calendar Icon -->
+    <svg class="logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="3" y="4" width="18" height="18" rx="2" stroke="#f48024" stroke-width="2"/>
+      <path d="M3 9h18" stroke="#f48024" stroke-width="2"/>
+      <path d="M9 4V2" stroke="#f48024" stroke-width="2" stroke-linecap="round"/>
+      <path d="M15 4V2" stroke="#f48024" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="12" cy="15" r="2" fill="#f48024"/>
+    </svg>
+
+    <span class="badge">Cloudflare Edition</span>
+
+    <!-- Login View -->
+    <div id="login-view">
+      <h1>Connect Google Calendar</h1>
+      <p class="subtitle">
+        Sign in with Auth0 to connect your Google Calendar to the MCP server.
+      </p>
+      <button id="btn-login" class="btn btn-primary">
+        Sign In with Auth0
+      </button>
+    </div>
+
+    <!-- Authenticated View -->
+    <div id="auth-view" class="hidden">
+      <h1>Connect Google Calendar</h1>
+
+      <div class="user-info">
+        <p>Signed in as:</p>
+        <p class="email" id="user-email">-</p>
+      </div>
+
+      <p class="subtitle">
+        Connect your Google Calendar to allow the MCP server to view and manage your events.
+      </p>
+
+      <div class="scope-toggles">
+        <h3>Choose permissions:</h3>
+
+        <label class="scope-toggle selected" id="toggle-readonly">
+          <input type="checkbox" id="scope-readonly" checked>
+          <div class="toggle-checkbox">
+            <svg viewBox="0 0 12 12" fill="none">
+              <path d="M2 6L5 9L10 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="toggle-content">
+            <div class="toggle-title">Read-only access</div>
+            <div class="toggle-description">View your calendar events and settings. Cannot create or modify events.</div>
+          </div>
+        </label>
+
+        <label class="scope-toggle" id="toggle-full">
+          <input type="checkbox" id="scope-full">
+          <div class="toggle-checkbox">
+            <svg viewBox="0 0 12 12" fill="none">
+              <path d="M2 6L5 9L10 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="toggle-content">
+            <div class="toggle-title">Full access</div>
+            <div class="toggle-description">Create, edit, and delete calendar events. Includes read-only access.</div>
+          </div>
+        </label>
+
+        <div class="scope-warning" id="scope-warning">
+          Please select at least one permission to continue.
+        </div>
+      </div>
+
+      <button id="btn-connect" class="btn btn-google">
+        <svg class="google-icon" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        Connect Google Calendar
+      </button>
+
+      <button id="btn-logout" class="btn btn-logout">
+        Sign Out
+      </button>
+    </div>
+
+    <!-- Status Messages -->
+    <div id="status" class="status hidden"></div>
+  </div>
+
+  <script>
+    // ============================================
+    // CONFIGURATION - Update these values!
+    // ============================================
+    const CONFIG = {
+      domain: '%%AUTH0_DOMAIN%%',
+      clientId: '%%AUTH0_SPA_CLIENT_ID%%',
+      audience: '%%MCP_API_AUDIENCE%%',
+      googleConnection: 'GoogleCal',
+      // Scope definitions
+      scopes: {
+        readonly: 'https://www.googleapis.com/auth/calendar.readonly',
+        full: 'https://www.googleapis.com/auth/calendar.events',
+      },
+    };
+
+    // ============================================
+    // Application State
+    // ============================================
+    let auth0Client = null;
+    let currentUser = null;
+
+    // ============================================
+    // DOM Elements
+    // ============================================
+    const loginView = document.getElementById('login-view');
+    const authView = document.getElementById('auth-view');
+    const btnLogin = document.getElementById('btn-login');
+    const btnConnect = document.getElementById('btn-connect');
+    const btnLogout = document.getElementById('btn-logout');
+    const userEmail = document.getElementById('user-email');
+    const statusEl = document.getElementById('status');
+
+    // Scope toggle elements
+    const toggleReadonly = document.getElementById('toggle-readonly');
+    const toggleFull = document.getElementById('toggle-full');
+    const scopeReadonly = document.getElementById('scope-readonly');
+    const scopeFull = document.getElementById('scope-full');
+    const scopeWarning = document.getElementById('scope-warning');
+
+    // ============================================
+    // Utility Functions
+    // ============================================
+    function showStatus(message, type = 'info') {
+      statusEl.textContent = message;
+      statusEl.className = 'status ' + type;
+      statusEl.classList.remove('hidden');
+    }
+
+    function hideStatus() {
+      statusEl.classList.add('hidden');
+    }
+
+    function showView(isAuthenticated) {
+      if (isAuthenticated) {
+        loginView.classList.add('hidden');
+        authView.classList.remove('hidden');
+      } else {
+        loginView.classList.remove('hidden');
+        authView.classList.add('hidden');
+      }
+    }
+
+    function setButtonLoading(btn, loading) {
+      if (loading) {
+        btn.disabled = true;
+        btn.dataset.originalText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner"></span> Please wait...';
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = btn.dataset.originalText;
+      }
+    }
+
+    // ============================================
+    // Scope Toggle Functions
+    // ============================================
+    const STORAGE_KEY = 'gcal_scope_selections';
+
+    function saveToggleState() {
+      const state = {
+        readonly: scopeReadonly.checked,
+        full: scopeFull.checked
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadToggleState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const state = JSON.parse(saved);
+          scopeReadonly.checked = state.readonly ?? true;
+          scopeFull.checked = state.full ?? false;
+        }
+      } catch (e) {
+        console.warn('Failed to load toggle state:', e);
+      }
+    }
+
+    function updateToggleUI() {
+      // Update visual state
+      toggleReadonly.classList.toggle('selected', scopeReadonly.checked);
+      toggleFull.classList.toggle('selected', scopeFull.checked);
+
+      // Check if at least one scope is selected
+      const hasSelection = scopeReadonly.checked || scopeFull.checked;
+      scopeWarning.classList.toggle('visible', !hasSelection);
+      btnConnect.disabled = !hasSelection;
+    }
+
+    function getSelectedScopes() {
+      const scopes = ['openid'];
+
+      if (scopeFull.checked) {
+        // Full access includes event management
+        scopes.push(CONFIG.scopes.full);
+      }
+      if (scopeReadonly.checked) {
+        // Read-only access
+        scopes.push(CONFIG.scopes.readonly);
+      }
+
+      return scopes;
+    }
+
+    function handleToggleChange(checkbox, otherCheckbox) {
+      saveToggleState();
+      updateToggleUI();
+    }
+
+    // ============================================
+    // Auth0 Functions
+    // ============================================
+    async function initAuth0() {
+      try {
+        // Check if config is complete
+        if (CONFIG.clientId.includes('@@')) {
+          showStatus('Configuration incomplete. Please deploy Auth0 config first and update clientId.', 'error');
+          return;
+        }
+
+        auth0Client = await auth0.createAuth0Client({
+          domain: CONFIG.domain,
+          clientId: CONFIG.clientId,
+          authorizationParams: {
+            redirect_uri: window.location.origin + window.location.pathname,
+            audience: CONFIG.audience,
+            scope: 'openid profile email offline_access',
+          },
+          cacheLocation: 'localstorage',
+          useRefreshTokens: true,
+          useRefreshTokensFallback: true,
+        });
+
+        // Handle redirect callback
+        if (window.location.search.includes('code=')) {
+          try {
+            await auth0Client.handleRedirectCallback();
+            window.history.replaceState({}, document.title, window.location.pathname);
+            showStatus('Successfully authenticated!', 'success');
+          } catch (err) {
+            console.error('Callback error:', err);
+            showStatus('Authentication callback failed: ' + err.message, 'error');
+          }
+        }
+
+        // Handle connect account callback
+        if (window.location.search.includes('connection=')) {
+          showStatus('Google Calendar connected successfully! You can close this page.', 'success');
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        // Check authentication state
+        const isAuthenticated = await auth0Client.isAuthenticated();
+
+        if (isAuthenticated) {
+          currentUser = await auth0Client.getUser();
+          userEmail.textContent = currentUser.email || currentUser.name || 'Unknown';
+        }
+
+        showView(isAuthenticated);
+      } catch (err) {
+        console.error('Init error:', err);
+        showStatus('Failed to initialize: ' + err.message, 'error');
+      }
+    }
+
+    async function login() {
+      setButtonLoading(btnLogin, true);
+      hideStatus();
+
+      try {
+        await auth0Client.loginWithRedirect();
+      } catch (err) {
+        console.error('Login error:', err);
+        showStatus('Login failed: ' + err.message, 'error');
+        setButtonLoading(btnLogin, false);
+      }
+    }
+
+    async function connectGoogle() {
+      const selectedScopes = getSelectedScopes();
+
+      // Validate at least one scope beyond openid
+      if (selectedScopes.length <= 1) {
+        showStatus('Please select at least one permission.', 'error');
+        return;
+      }
+
+      setButtonLoading(btnConnect, true);
+      hideStatus();
+
+      try {
+        await auth0Client.connectAccountWithRedirect({
+          connection: CONFIG.googleConnection,
+          scopes: selectedScopes,
+        });
+      } catch (err) {
+        console.error('Connect error:', err);
+        showStatus('Failed to connect Google: ' + err.message, 'error');
+        setButtonLoading(btnConnect, false);
+      }
+    }
+
+    async function logout() {
+      setButtonLoading(btnLogout, true);
+
+      try {
+        await auth0Client.logout({
+          logoutParams: {
+            returnTo: window.location.origin + window.location.pathname,
+          },
+        });
+      } catch (err) {
+        console.error('Logout error:', err);
+        showStatus('Logout failed: ' + err.message, 'error');
+        setButtonLoading(btnLogout, false);
+      }
+    }
+
+    // ============================================
+    // Event Listeners
+    // ============================================
+    btnLogin.addEventListener('click', login);
+    btnConnect.addEventListener('click', connectGoogle);
+    btnLogout.addEventListener('click', logout);
+
+    // Scope toggle listeners
+    scopeReadonly.addEventListener('change', () => handleToggleChange(scopeReadonly, scopeFull));
+    scopeFull.addEventListener('change', () => handleToggleChange(scopeFull, scopeReadonly));
+
+    // ============================================
+    // Initialize
+    // ============================================
+    loadToggleState(); // Restore saved selections
+    updateToggleUI(); // Set initial toggle state
+    initAuth0();
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# Environment files
+.env
+.dev.vars
+
+# Node modules
+node_modules/
+.wrangler/
+
+# Build outputs
+dist/
+.output/
+connect-spa/.build/
+worker/.wrangler.toml.build
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+
+# Logs
+*.log

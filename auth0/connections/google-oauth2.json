@@ -1,0 +1,16 @@
+{
+  "name": "google-oauth2",
+  "strategy": "google-oauth2",
+  "is_domain_connection": true,
+  "options": {
+    "email": true,
+    "profile": true,
+    "scope": ["openid", "profile", "email"]
+  },
+  "authentication": {
+    "active": true
+  },
+  "connected_accounts": {
+    "active": false
+  }
+}

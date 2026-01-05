@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Deploy Worker to Cloudflare with environment variable substitution
+# Usage: ./worker/deploy [wrangler deploy args...]
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# Load environment from .env if present
+load_env() {
+    local env_file="$ROOT_DIR/.env"
+    if [[ -f "$env_file" ]]; then
+        echo "Loading environment from .env..." >&2
+        set -a
+        source "$env_file"
+        set +a
+    fi
+}
+
+# Check required environment variables
+check_env() {
+    local missing=()
+
+    [[ -z "${AUTH0_DOMAIN:-}" ]] && missing+=("AUTH0_DOMAIN")
+    [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]] && missing+=("CLOUDFLARE_API_TOKEN")
+
+    if [[ ${#missing[@]} -gt 0 ]]; then
+        echo "Error: Missing required environment variables:" >&2
+        printf '  %s\n' "${missing[@]}" >&2
+        exit 1
+    fi
+}
+
+# Build wrangler.toml with variable substitution
+build_config() {
+    echo "Building wrangler.toml..."
+
+    sed -e "s|%%AUTH0_DOMAIN%%|${AUTH0_DOMAIN}|g" \
+        "$SCRIPT_DIR/wrangler.toml" > "$SCRIPT_DIR/.wrangler.toml.build"
+}
+
+# Deploy worker
+deploy() {
+    echo "Deploying worker..."
+
+    cd "$SCRIPT_DIR"
+    npx wrangler deploy --config .wrangler.toml.build "$@"
+}
+
+# Set secrets if they exist in environment
+set_secrets() {
+    echo "Checking secrets..."
+
+    cd "$SCRIPT_DIR"
+
+    if [[ -n "${MCP_TOKEN_VAULT_CLIENT_ID:-}" ]]; then
+        echo "Setting MCP_TOKEN_VAULT_CLIENT_ID..."
+        echo "$MCP_TOKEN_VAULT_CLIENT_ID" | npx wrangler secret put MCP_TOKEN_VAULT_CLIENT_ID --config .wrangler.toml.build
+    fi
+
+    if [[ -n "${MCP_TOKEN_VAULT_CLIENT_SECRET:-}" ]]; then
+        echo "Setting MCP_TOKEN_VAULT_CLIENT_SECRET..."
+        echo "$MCP_TOKEN_VAULT_CLIENT_SECRET" | npx wrangler secret put MCP_TOKEN_VAULT_CLIENT_SECRET --config .wrangler.toml.build
+    fi
+
+    if [[ -n "${MCP_CIBA_CLIENT_ID:-}" ]]; then
+        echo "Setting MCP_CIBA_CLIENT_ID..."
+        echo "$MCP_CIBA_CLIENT_ID" | npx wrangler secret put MCP_CIBA_CLIENT_ID --config .wrangler.toml.build
+    fi
+
+    if [[ -n "${MCP_CIBA_CLIENT_SECRET:-}" ]]; then
+        echo "Setting MCP_CIBA_CLIENT_SECRET..."
+        echo "$MCP_CIBA_CLIENT_SECRET" | npx wrangler secret put MCP_CIBA_CLIENT_SECRET --config .wrangler.toml.build
+    fi
+}
+
+# Cleanup
+cleanup() {
+    rm -f "$SCRIPT_DIR/.wrangler.toml.build"
+}
+
+# Main
+main() {
+    load_env
+    check_env
+    build_config
+
+    case "${1:-deploy}" in
+        secrets)
+            set_secrets
+            ;;
+        deploy)
+            shift || true
+            deploy "$@"
+            ;;
+        all)
+            shift || true
+            set_secrets
+            deploy "$@"
+            ;;
+        *)
+            deploy "$@"
+            ;;
+    esac
+
+    cleanup
+    echo "Done!"
+}
+
+main "$@"
