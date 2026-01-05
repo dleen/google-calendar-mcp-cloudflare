@@ -45,6 +45,45 @@ Agent: "Create meeting with Bob tomorrow at 2pm"
 ### 4. Dynamic Client Registration (DCR) for Claude Code
 Claude Code can automatically register itself as an OAuth client with Auth0, enabling seamless authentication without pre-configuring client credentials.
 
+### 5. Connect SPA for User Consent
+
+Before the MCP server can access a user's Google Calendar, the user must explicitly consent to linking their Google account. The **Connect SPA** is a simple web application that handles this one-time consent flow:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           Connect SPA Flow                                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  1. User visits Connect SPA                                                 │
+│                    │                                                        │
+│                    ▼                                                        │
+│  2. User signs in with Auth0 (google-oauth2)                                │
+│                    │                                                        │
+│                    ▼                                                        │
+│  3. User selects permissions:                                               │
+│     ┌─────────────────────────────────────────┐                             │
+│     │ ☑ Read-only access                      │                             │
+│     │   View calendar events and settings     │                             │
+│     │                                         │                             │
+│     │ ☑ Full access                           │                             │
+│     │   Create, edit, and delete events       │                             │
+│     └─────────────────────────────────────────┘                             │
+│                    │                                                        │
+│                    ▼                                                        │
+│  4. User clicks "Connect Google Calendar"                                   │
+│                    │                                                        │
+│                    ▼                                                        │
+│  5. Google OAuth consent screen appears                                     │
+│                    │                                                        │
+│                    ▼                                                        │
+│  6. Auth0 stores Google tokens in Token Vault                               │
+│     (linked to user's Auth0 identity)                                       │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+This separation is important: the MCP server never sees the Google OAuth flow directly. It only exchanges Auth0 tokens for Google tokens via the Token Vault, which already has the user's consent stored.
+
 ## Architecture
 
 ```
